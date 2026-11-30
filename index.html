@@ -270,6 +270,15 @@ body.tod-day .machine{filter:brightness(1.06)}
 .fcats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;flex:none;min-width:0;width:100%}.fcats::-webkit-scrollbar{display:none}
 .chip.cat{flex:none;padding:7px 12px;font-size:13px}
 #e-frame{flex-direction:column;align-items:stretch;gap:6px}#e-frame .fgrid,#e-frame .fcats{flex:none;width:100%}
+.hung{animation:settle 2.6s ease-out 1}
+@keyframes settle{0%{transform:rotate(3deg)}20%{transform:rotate(-2.2deg)}40%{transform:rotate(1.4deg)}60%{transform:rotate(-.8deg)}80%{transform:rotate(.4deg)}100%{transform:rotate(0)}}
+body.res #season,body.res::after{display:none}
+body.lite #season,body.lite .dust,body.lite .window::before,body.lite::after{display:none}
+body.lite .sb,body.lite .lamps i,body.lite .curtain svg{animation:none}
+body.lite .machine{filter:none!important}
+#errlog{position:fixed;inset:0;z-index:35;background:#000d;display:grid;place-items:center;padding:20px}
+#errtext{margin:0;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;max-height:48dvh;overflow:auto;background:var(--card2);border-radius:10px;padding:10px}
+#res .bar{flex:none}
 </style>
 
 </head>
@@ -324,7 +333,7 @@ body.tod-day .machine{filter:brightness(1.06)}
   <div class="panel" id="p-stk" hidden><div class="row" id="stks"></div></div>
   <div class="panel" id="p-skin" hidden><div class="row" id="skins"></div><p class="hint" style="align-self:center">Efektler</p><div class="setl" id="setl"></div>
     <p class="hint" style="align-self:center">Depolama</p><div class="stor"><span id="storinfo">…</span><button class="chip" id="storclear">Panoyu temizle</button></div>
-    <p class="hint" style="align-self:center" id="verinfo"></p><div class="row"><button class="chip" id="newsBtn">Yenilikler</button><button class="chip" id="updBtn">Güncelleme ara</button><button class="chip" id="tourBtn">Turu göster</button></div></div>
+    <p class="hint" style="align-self:center" id="verinfo"></p><div class="row"><button class="chip" id="newsBtn">Yenilikler</button><button class="chip" id="updBtn">Güncelleme ara</button><button class="chip" id="tourBtn">Turu göster</button><button class="chip" id="errBtn">Hata kaydı</button></div></div>
   <button class="btn primary" id="sheetDone">Bitti</button>
 </section>
 <main id="board" hidden>
@@ -337,6 +346,7 @@ body.tod-day .machine{filter:brightness(1.06)}
 <div id="upd" hidden><span>Yeni sürüm hazır</span><button class="chip" id="updgo">Yenile</button><button class="chip" id="updx">Sonra</button></div>
 <div id="tour" hidden><div class="tspot" id="tspot"></div><div class="ttip" id="ttip"><b id="ttitle"></b><p id="tdesc"></p><div class="tbar"><span id="tdots"></span><button class="chip" id="tskip">Atla</button><button class="chip sel" id="tnext">İleri</button></div></div></div>
 <div id="restip" hidden><div class="rtbox"><h4>Sonuç ekranı ipuçları</h4><p>👆 Şeride dokun: fotoğraflar canlansın</p><p>↕ Yukarı kaydır: paylaş</p><p>↔ Yana kaydır: çerçeve değiştir</p><button class="btn primary" id="restipx">Anladım</button></div></div>
+<div id="errlog" hidden><div class="newsbox"><h3>Hata kaydı</h3><pre id="errtext"></pre><div class="row"><button class="chip" id="errcopy">Kopyala</button><button class="chip" id="errclear">Temizle</button></div><button class="btn primary" id="errclose">Kapat</button></div></div>
 <div id="toast"></div>
 <main id="rem" hidden>
   <header class="bar"><button class="ib" id="rback" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Uzaktan çekim</h1><span style="width:40px"></span></header>
@@ -347,6 +357,7 @@ body.tod-day .machine{filter:brightness(1.06)}
   <p id="rmsg"></p>
 </main>
 <main id="res" hidden>
+  <header class="bar"><button class="ib" id="rback2" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Şerit</h1><span style="width:44px"></span></header>
   <div class="seg" id="viewrow" hidden style="margin-top:14px"><button class="chip sel" id="vPhoto">Fotoğraf</button><button class="chip" id="vGif">GIF</button></div>
   <div class="imgwrap"><div class="hung"><i class="tape"></i><img id="out" alt="Photobooth şeridi"><img id="gifout" alt="GIF" hidden><i class="shine"></i></div></div>
   <p class="gest">↑ yukarı kaydır: paylaş · ← → çerçeve</p>
@@ -361,9 +372,10 @@ body.tod-day .machine{filter:brightness(1.06)}
 </main>
 <script>
 /* Tek sürüm kaynağı: hem uygulama hem service worker bunu okur. Yeni sürümde yalnızca burayı değiştir. */
-var APP_VERSION='2.2.0';
+var APP_VERSION='2.2.1';
 var APP_DATE='2026-11-27';
 var WHATS_NEW=[
+  {v:'2.2.1',d:'2026-11-27',items:['İlk fotoğraftan sonra yaşanan takılma giderildi (akıllı kare seçici hafifletildi, yavaş telefonda kendini kapatıyor)','Şeride dokununca ekranın uzun süre titremesi giderildi (kayıt işi geciktirildi, sallanma bir kez oynuyor)','Sonuç ekranına geri düğmesi eklendi','Ayarlar: Performans modu ve Hata kaydı','Çekim sırasında hata olursa uygulama takılı kalmıyor']},
   {v:'2.2.0',d:'2026-11-27',items:['Çerçeve sayısı 26’dan 64’e çıktı, 10 kategoriye ayrıldı: Temel, Retro, Medya, Dijital, Sanat, Doğa, Etkinlik, Türkiye, Sevimli, Gezi','Kategori şeridi ve 🎲 Rastgele düğmesi','Bir çerçeve çizilirken hata olursa uygulama bozulmadan düz fotoğrafa dönüyor']},
   {v:'2.1.0',d:'2026-11-27',items:['Karşılama turu: ilk açılışta düğmeleri tek tek anlatan kısa tur (Ayarlar > Turu göster ile tekrar)','İlk şeritte sonuç ekranı ipuçları (dokun, kaydır, paylaş)']},
   {v:'2.0.1',d:'2026-11-26',items:['Yükleme sadeleştirildi: uygulama yine tek dosya (index.html) olarak dağıtılıyor']},
@@ -381,6 +393,14 @@ var WHATS_NEW=[
     '26 çerçeve, düzenleme tepsisi ve kaydırarak çerçeve değiştirme']},
   {v:'1.0.0',d:'2026-11-23',items:['Photobooth kabini, perdeler, jeton, şerit baskı animasyonu, uzaktan çekim, anı panosu']}
 ];
+/* ---- Tanılama: hata kaydı, kasma ölçümü, performans modu ---- */
+const ERRS=[],PERF={lite:false},jank={n:0,max:0,on:false,last:0,raf:0};
+function logErr(kind,msg,src){try{ERRS.push(new Date().toLocaleTimeString('tr-TR')+' '+kind+': '+String(msg).slice(0,200)+(src?' @'+String(src).slice(-40):''));if(ERRS.length>30)ERRS.shift()}catch(e){}}
+addEventListener('error',e=>logErr('hata',e.message,(e.filename||'')+':'+(e.lineno||'')));
+addEventListener('unhandledrejection',e=>logErr('söz',(e.reason&&e.reason.message)||e.reason));
+function liteOn(){return !!S.lite||PERF.lite}
+function jankStart(){jank.n=0;jank.max=0;jank.on=true;jank.last=performance.now();const f=t=>{if(!jank.on)return;const d=t-jank.last;jank.last=t;if(d>90){jank.n++;if(d>jank.max)jank.max=d}jank.raf=requestAnimationFrame(f)};jank.raf=requestAnimationFrame(f)}
+function jankStop(){jank.on=false;try{cancelAnimationFrame(jank.raf)}catch(e){}return jank}
 const $=s=>document.querySelector(s);
 const v=$('#v'),count=$('#count'),flash=$('#flash');
 let dots=[];
@@ -531,7 +551,7 @@ async function run(){
   if(busy)return;busy=true;$('#go').disabled=true;try{ctx().resume()}catch(e){}
   const M=$('#machine'),N=TPL[tpl].n,adv=tpl!=='duo',sur=!!S.surprise&&adv,mains=[],tasks=[];setDots(N);buildFilm();teleActive=false;setFmt('orj');lastClips=[];lastMeta=null;
   try{
-    await ensureCam();if(adv)ringStart();
+    jankStart();await ensureCam();if(adv)ringStart();
     M.classList.add('open','shooting');await wait(1500);
     for(let i=0;i<N;i++){
       dots.forEach((d,j)=>d.classList.toggle('on',j<i));
@@ -542,9 +562,9 @@ async function run(){
       mains.push(c);const pre=adv?ringS.slice(-8):null,preF=adv?ringF.slice():[];
       tasks.push(adv?finishShot(c,pre,preF):Promise.resolve({best:c,clip:null}));
       await wait(110);flash.classList.remove('on');bulbs(false);v.classList.remove('burn');$('.window').classList.remove('glow');
-      await dropShot(styled(c),i);
+      try{await dropShot(styled(c),i)}catch(e){logErr('düşme',e&&e.message);document.querySelectorAll('canvas.drop').forEach(n=>n.remove())}
     }
-    ringStop();dots.forEach(d=>d.classList.add('on'));M.classList.remove('open','shooting');
+    ringStop();{const j=jankStop();if(j.n>=8&&!liteOn()){S.lite=1;saveS();applyS();syncSettings();logErr('kasma','n='+j.n+' en uzun '+Math.round(j.max)+' ms: performans modu açıldı');toast('Telefon zorlandı: performans modu açıldı (Ayarlar’dan kapatabilirsin)')}}dots.forEach(d=>d.classList.add('on'));M.classList.remove('open','shooting');
     const res=await Promise.all(tasks),raw=res.map(r=>r.best);
     if(tpl==='duo'){finishDuo(((role==='host'&&S.tele)||(role==='guest'&&teleWait))?raw:raw.map(styled));return}
     lastRaw=raw;lastClips=res.map(r=>r.clip);lastMeta={tpl:tpl,w:TPL[tpl].w,h:TPL[tpl].h};await wait(900);
@@ -552,7 +572,8 @@ async function run(){
     const b=await new Promise(r=>layout(sh).toBlob(r,'image/jpeg',.92));
     blob=photoBlob=b;gifBlob=null;pending=true;
     await printStrip(b);
-  }finally{ringStop();busy=false;$('#go').disabled=false;M.classList.remove('open','shooting','motor');dots.forEach(d=>d.classList.remove('on'))}
+  }catch(e){logErr('çekim',e&&e.message);toast('Bir sorun oldu, tekrar dene')}
+  finally{jankStop();document.querySelectorAll('canvas.drop').forEach(n=>n.remove());ringStop();busy=false;$('#go').disabled=false;M.classList.remove('open','shooting','motor');dots.forEach(d=>d.classList.remove('on'))}
 }
 function takeStrip(){
   const pw=$('#pw');if(!pending||!pw.classList.contains('ready'))return;
@@ -851,7 +872,8 @@ function composeNormal(mine,theirs){
 }
 $('#go').onclick=startShot;
 
-$('#again').onclick=()=>{$('#res').hidden=true;$('#cam').hidden=false;placeStk();resumeCam()};
+$('#again').onclick=()=>{if(liveStop){liveStop();liveStop=null}$('#res').hidden=true;$('#cam').hidden=false;placeStk();resumeCam()};
+$('#rback2').onclick=()=>$('#again').onclick();
 $('#share').onclick=async()=>{
   const f=new File([blob],nm(),{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
@@ -897,7 +919,7 @@ $('#pindel').onclick=async()=>{if(curPin){try{await dbDel(curPin.id)}catch(e){}}
 $('#pinshare').onclick=()=>{if(curPin){blob=curPin.blob;$('#share').onclick()}};
 renderCats('sheet');renderGrid('sheet');renderCats('tray');renderGrid('tray');
 /* ---- Ayarlar, bekleme, mevsim, atmosfer, jeton, tepsi, kamera onarımı ---- */
-const S0={attract:1,atm:1,hum:0,season:1,coin:1,shine:1,smart:1,surprise:0,tele:0,tod:1,camIntro:0,persisted:0,tour:0,tipRes:0};
+const S0={attract:1,atm:1,hum:0,season:1,coin:1,shine:1,smart:1,surprise:0,tele:0,tod:1,camIntro:0,persisted:0,tour:0,tipRes:0,lite:0};
 let S=Object.assign({},S0);try{S=Object.assign({},S0,JSON.parse(localStorage.getItem('pbset')||'{}'))}catch(e){}
 S.attract=1;S.atm=1;S.shine=1;S.hum=0;
 let activeCall=null,idleT=null,humN=null,coining=false;
@@ -929,10 +951,12 @@ function hum(){try{if(humN){humN.o.stop();humN.l.stop();humN=null}if(!S.hum)retu
   l.frequency.value=.25;lf.gain.value=.004;l.connect(lf);lf.connect(g.gain);o.connect(g);g.connect(a.destination);o.start();l.start();humN={o:o,l:l}}catch(e){}}
 addEventListener('pointerdown',()=>{if(S.hum&&!humN)hum()},{once:true});
 function saveS(){try{localStorage.setItem('pbset',JSON.stringify(S))}catch(e){}}
-function applyS(){saveS();document.body.classList.toggle('no-atm',!S.atm);tod();$('#plaque').textContent=S.surprise?'SÜRPRİZ MOD':'4 POZ · 1 ŞERİT';arm();season();hum()}
-[['season','Mevsimlik efektler'],['tod','Saate göre kabin'],['coin','Jetonla başlat'],['smart','Akıllı kare seçici'],['surprise','Sürpriz mod (sayaçsız çekim)'],['tele','Aynı kadraja ışınlama (deneysel, odayı kuran açar)']].forEach(a=>{
+const SETIN={};
+function syncSettings(){Object.keys(SETIN).forEach(k=>{SETIN[k].checked=!!S[k]})}
+function applyS(){saveS();document.body.classList.toggle('no-atm',!S.atm);document.body.classList.toggle('lite',liteOn());tod();$('#plaque').textContent=S.surprise?'SÜRPRİZ MOD':'4 POZ · 1 ŞERİT';arm();season();hum()}
+[['season','Mevsimlik efektler'],['tod','Saate göre kabin'],['coin','Jetonla başlat'],['smart','Akıllı kare seçici'],['surprise','Sürpriz mod (sayaçsız çekim)'],['tele','Aynı kadraja ışınlama (deneysel, odayı kuran açar)'],['lite','Performans modu (animasyonları azalt)']].forEach(a=>{
   const lb=document.createElement('label');lb.className='sw2';lb.innerHTML='<span>'+a[1]+'</span><input type="checkbox"'+(S[a[0]]?' checked':'')+'><i></i>';
-  lb.querySelector('input').onchange=e=>{S[a[0]]=e.target.checked?1:0;applyS()};$('#setl').append(lb)});
+  const inp=lb.querySelector('input');SETIN[a[0]]=inp;inp.onchange=e=>{S[a[0]]=e.target.checked?1:0;applyS()};$('#setl').append(lb)});
 (function(){const d=$('#dust');for(let i=0;i<12;i++){const x=document.createElement('i');x.style.cssText='left:'+(10+Math.random()*80)+'%;top:'+(15+Math.random()*70)+'%;--dx:'+(Math.random()*30-15)+'px;animation-delay:-'+Math.random()*8+'s;animation-duration:'+(5+Math.random()*5)+'s';d.append(x)}})();
 applyS();
 function shine(){if(!S.shine)return;const e=document.querySelector('.hung .shine');if(!e)return;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
@@ -970,17 +994,22 @@ async function mkTask(make){try{return await make('GPU')}catch(e){try{return awa
 function faceLM(){return FLp||(FLp=(async()=>{try{const V=await vision();const r=await mkTask(d=>V.m.FaceLandmarker.createFromOptions(V.fs,{baseOptions:{modelAssetPath:FACE_URL,delegate:d},runningMode:'IMAGE',numFaces:1,outputFaceBlendshapes:true}));FLready=!!r;return r}catch(e){return null}})())}
 function segmenter(){return SGp||(SGp=(async()=>{try{const V=await vision();return await mkTask(d=>V.m.ImageSegmenter.createFromOptions(V.fs,{baseOptions:{modelAssetPath:SEG_URL,delegate:d},runningMode:'IMAGE',outputCategoryMask:true,outputConfidenceMasks:false}))}catch(e){return null}})())}
 setTimeout(()=>{if(S.smart)faceLM()},5000);
-async function scoreFace(c){try{const L=await faceLM();if(!L)return 0;const r=L.detect(c),b=r.faceBlendshapes&&r.faceBlendshapes[0];if(!b)return -1;
+async function scoreFace(c){try{const L=await faceLM();if(!L)return 0;const sc=document.createElement('canvas');sc.width=256;sc.height=Math.max(1,Math.round(256*c.height/c.width));sc.getContext('2d').drawImage(c,0,0,sc.width,sc.height);await new Promise(r=>setTimeout(r,16));const r=L.detect(sc),b=r.faceBlendshapes&&r.faceBlendshapes[0];if(!b)return -1;
   const g=n=>{const k=b.categories.find(x=>x.categoryName===n);return k?k.score:0};
   return (g('mouthSmileLeft')+g('mouthSmileRight'))/2-1.6*Math.max(g('eyeBlinkLeft'),g('eyeBlinkRight'))}catch(e){return 0}}
-async function pickBest(c,cands){if(!S.smart||cands.length<2)return c;let best=c,bs=-9;for(const k of cands){const s=(await scoreFace(k))+(k===c?.05:0);if(s>bs){bs=s;best=k}}return best}
+let smartOff=false,slowDet=0;
+async function pickBest(c,cands){if(!S.smart||liteOn()||smartOff||cands.length<2)return c;let best=c,bs=-9;
+  for(const k of cands.slice(0,5)){const t0=performance.now(),s=(await scoreFace(k))+(k===c?.05:0),dt=performance.now()-t0;
+    if(dt>300&&++slowDet>=2){smartOff=true;logErr('akıllı','yavaş olduğu için bu oturumda kapatıldı ('+Math.round(dt)+' ms)');break}
+    if(s>bs){bs=s;best=k}await new Promise(r=>setTimeout(r,40))}
+  return best}
 function grabSmall(){const d=TPL[tpl],k=.375,cw=Math.round(d.w*k),ch=Math.round(d.h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');
   const vw=v.videoWidth,vh=v.videoHeight,t=d.w/d.h;let sw=vw,sh=vw/t;if(sh>vh){sh=vh;sw=vh*t}
   if(facing==='user'){x.translate(cw,0);x.scale(-1,1)}x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,cw,ch);return c}
 let ringS=[],ringF=[],ringT=null;
 function ringStop(){if(ringT){clearInterval(ringT);ringT=null}}
-function ringStart(){ringStop();ringS=[];ringF=[];ringT=setInterval(()=>{try{ringS.push(grabSmall());if(ringS.length>12)ringS.shift();if(S.smart&&FLready){ringF.push(grab());if(ringF.length>2)ringF.shift()}}catch(e){}},100)}
-async function finishShot(c,pre,preF){await wait(260);const postF=ringF.slice();await wait(480);const post=ringS.slice(-7);const best=await pickBest(c,preF.concat([c],postF));return{best:best,clip:pre.concat(post)}}
+function ringStart(){ringStop();ringS=[];ringF=[];let tk=0;ringT=setInterval(()=>{try{ringS.push(grabSmall());if(ringS.length>12)ringS.shift();if(S.smart&&FLready&&!smartOff&&!liteOn()&&(tk++%2===0)){ringF.push(grab());if(ringF.length>2)ringF.shift()}}catch(e){}},liteOn()?200:100)}
+async function finishShot(c,pre,preF){try{await wait(260);const postF=ringF.slice();await wait(480);const post=ringS.slice(-7);const best=await pickBest(c,preF.concat([c],postF));return{best:best,clip:pre.concat(post)}}catch(e){logErr('kare seçici',e&&e.message);return{best:c,clip:pre||null}}}
 async function liveOverlay(box,img,clips,meta,look){
   const sv=[filter,stk,stamp];if(look){filter=look.f;stk=look.s;stamp=look.d}
   let fr;try{fr=clips.map(cl=>cl.map(f=>styled(f)))}finally{filter=sv[0];stk=sv[1];stamp=sv[2]}
@@ -989,16 +1018,23 @@ async function liveOverlay(box,img,clips,meta,look){
   const cvs=fr.map((cl,i)=>{const c=document.createElement('canvas'),px=t==='grid'?P+(i%2)*(w+G):P,py=t==='strip'?P+i*(h+G):t==='grid'?P+Math.floor(i/2)*(h+G):P;
     c.width=cl[0].width;c.height=cl[0].height;c.style.cssText='left:'+px*sc+'px;top:'+py*sc+'px;width:'+w*sc+'px;height:'+h*sc+'px';ov.append(c);return c});
   box.append(ov);let k=0;
-  const tm=setInterval(()=>{cvs.forEach((c,i)=>{const a=fr[i],n=a.length,m=n>1?2*n-2:1,j=k%m,idx=j<n?j:m-j;c.getContext('2d').drawImage(a[idx],0,0)});k++},100);
+  const tm=setInterval(()=>{cvs.forEach((c,i)=>{const a=fr[i],n=a.length,m=n>1?2*n-2:1,j=k%m,idx=j<n?j:m-j;c.getContext('2d').drawImage(a[idx],0,0)});k++},(meta&&meta.dt)||100);
   return()=>{clearInterval(tm);ov.remove()}}
 async function startLiveResult(){if(liveStop){liveStop();liveStop=null;return}
   if(!lastClips.length||!lastClips[0]||!lastMeta||$('#out').hidden)return;
   liveStop=await liveOverlay($('.hung'),$('#out'),lastClips,lastMeta,null)}
 hg.addEventListener('click',startLiveResult);
-async function saveCurrent(){try{if(!photoBlob)return;const rec={id:Date.now(),blob:photoBlob};
-  if(lastClips.length&&lastClips[0]&&lastMeta){rec.meta=lastMeta;rec.look={f:filter,s:stk,d:stamp};
-    rec.clips=await Promise.all(lastClips.map(fr=>Promise.all(fr.map(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.7))))))}
-  await dbPut(rec);await trimBoard(40);if(navigator.storage&&navigator.storage.persist&&!S.persisted){S.persisted=1;saveS();navigator.storage.persist().catch(()=>{})}}catch(e){}}
+async function saveCurrent(){
+  const blobNow=photoBlob,clipsNow=lastClips,meta=lastMeta,look={f:filter,s:stk,d:stamp};
+  if(!blobNow)return;
+  await wait(1800);   /* ağır kayıt işi, ekran geçişi bittikten sonra */
+  try{const rec={id:Date.now(),blob:blobNow};
+    if(clipsNow&&clipsNow.length&&clipsNow[0]&&meta){rec.meta=Object.assign({},meta,{dt:200});rec.look=look;rec.clips=[];
+      for(const fr of clipsNow){const pick=fr.filter((_,i)=>i%2===0),out=[];
+        for(const c of pick){out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.7)));await wait(0)}rec.clips.push(out)}}
+    await dbPut(rec);await trimBoard(40);
+    if(navigator.storage&&navigator.storage.persist&&!S.persisted){S.persisted=1;saveS();navigator.storage.persist().catch(()=>{})}
+  }catch(e){logErr('kayıt',e&&e.message)}}
 const stopPin=()=>{if(pinStop){pinStop();pinStop=null}};
 $('#pinlive').onclick=async()=>{if(pinStop){stopPin();return}if(!curPin||!curPin.clips)return;
   const cl=await Promise.all(curPin.clips.map(fr=>Promise.all(fr.map(b=>createImageBitmap(b)))));
@@ -1098,11 +1134,16 @@ if('serviceWorker' in navigator){hadSW=!!navigator.serviceWorker.controller;
 function setSrc(el,b){if(el._u)URL.revokeObjectURL(el._u);el._u=URL.createObjectURL(b);el.src=el._u}
 let pinURLs=[];
 async function dbClear(){const d=await DB();return new Promise((res,rej)=>{const t=d.transaction('s','readwrite');t.objectStore('s').clear();t.oncomplete=res;t.onerror=()=>rej(t.error)})}
-async function trimBoard(max){const all=(await dbAll()).sort((a,b)=>b.id-a.id);for(const it of all.slice(max))await dbDel(it.id)}
+async function dbKeys(){const d=await DB();return new Promise((res,rej)=>{const q=d.transaction('s').objectStore('s').getAllKeys();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function trimBoard(max){const ks=(await dbKeys()).sort((a,b)=>b-a);for(const k of ks.slice(max))await dbDel(k)}
 async function storInfo(){try{const items=await dbAll();let by=0;items.forEach(it=>{by+=it.blob.size;(it.clips||[]).forEach(fr=>fr.forEach(b=>by+=b.size))});
   $('#storinfo').textContent=items.length+' şerit · '+(by/1048576).toFixed(1)+' MB (en fazla 40 şerit saklanır)'}catch(e){$('#storinfo').textContent='Okunamadı'}}
 $('#storclear').onclick=async()=>{if(!confirm('Anı panosundaki tüm şeritler silinsin mi? Bu geri alınamaz.'))return;try{await dbClear()}catch(e){}storInfo();toast('Pano temizlendi')};
 $('#cehelp').onclick=()=>{$('#cesteps').hidden=!$('#cesteps').hidden};
+$('#errBtn').onclick=()=>{$('#errtext').textContent=['Sürüm '+APPV,'Cihaz: '+String(navigator.userAgent||'').slice(0,90),'Son çekimde kasma: '+jank.n+' kare, en uzun '+Math.round(jank.max)+' ms','Performans modu: '+(liteOn()?'açık':'kapalı')+' | Akıllı seçici: '+(smartOff?'kapandı':S.smart?'açık':'kapalı'),'---'].concat(ERRS.length?ERRS:['Kayıtlı hata yok']).join('\n');$('#errlog').hidden=false};
+$('#errcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#errtext').textContent);toast('Kopyalandı')}catch(e){toast('Kopyalanamadı')}};
+$('#errclear').onclick=()=>{ERRS.length=0;$('#errBtn').onclick()};$('#errclose').onclick=()=>{$('#errlog').hidden=true};
+if(typeof MutationObserver!=='undefined'){new MutationObserver(()=>document.body.classList.toggle('res',!$('#res').hidden)).observe($('#res'),{attributes:true,attributeFilter:['hidden']})}
 /* ---- Karşılama turu ve ilk sonuç ipuçları ---- */
 const TOUR=[
   {el:'#go',t:'Çekimi başlat',d:'Düğmeye basınca jeton yarığa atılır, perde açılır ve geri sayımdan sonra pozlar çekilir.'},
@@ -1153,7 +1194,7 @@ function confetti(){const k=['#ff453a','#ff9f0a','#ffd60a','#30d158','#0a84ff','
     p.style.cssText='left:'+Math.random()*100+'%;background:'+k[i%6]+';animation-delay:'+Math.random()*.3+'s;--dx:'+(Math.random()*160-80)+'px';
     document.body.append(p);setTimeout(()=>p.remove(),2200)}}
 const sheet=$('#sheet'),scrim=$('#scrim');
-function openSheet(o,mode){if(o){const st=mode==='settings';sheet.dataset.mode=st?'settings':'style';if(st)storInfo();document.querySelectorAll('#sheet .panel').forEach(p=>p.hidden=st?p.id!=='p-skin':true);if(!st){const on=document.querySelector('#tabs button.on')||document.querySelector('#tabs button');if(on)on.click()}}sheet.classList.toggle('open',o);scrim.classList.toggle('on',o)}
+function openSheet(o,mode){if(o){const st=mode==='settings';sheet.dataset.mode=st?'settings':'style';if(st){storInfo();syncSettings()}document.querySelectorAll('#sheet .panel').forEach(p=>p.hidden=st?p.id!=='p-skin':true);if(!st){const on=document.querySelector('#tabs button.on')||document.querySelector('#tabs button');if(on)on.click()}}sheet.classList.toggle('open',o);scrim.classList.toggle('on',o)}
 $('#styleBtn').onclick=()=>openSheet(true);scrim.onclick=$('#sheetDone').onclick=()=>openSheet(false);
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
