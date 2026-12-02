@@ -279,6 +279,18 @@ body.lite .machine{filter:none!important}
 #errlog{position:fixed;inset:0;z-index:35;background:#000d;display:grid;place-items:center;padding:20px}
 #errtext{margin:0;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;max-height:48dvh;overflow:auto;background:var(--card2);border-radius:10px;padding:10px}
 #res .bar{flex:none}
+/* ---- v2.2.2: sakin kamera ve sonuç ekranı ---- */
+.curtain svg,.curtain.r svg{animation:none}
+video{transition:none}
+body.tod-night .machine,body.tod-day .machine{filter:none}
+body.shoot #season,body.shoot::after{display:none}
+body.shoot .sb,body.shoot .dust i,body.shoot .window::before,body.shoot .monitor::after,body.shoot .lamps i,body.shoot .rec{animation-play-state:paused}
+body.lite .monitor::after{animation:none}
+.hung{animation:none}
+#out,#gifout{animation:rfade .4s ease-out}
+@keyframes rfade{from{opacity:0}}
+main{animation:fadeo .25s ease}
+@keyframes fadeo{from{opacity:0}to{opacity:1}}
 </style>
 
 </head>
@@ -372,9 +384,10 @@ body.lite .machine{filter:none!important}
 </main>
 <script>
 /* Tek sürüm kaynağı: hem uygulama hem service worker bunu okur. Yeni sürümde yalnızca burayı değiştir. */
-var APP_VERSION='2.2.1';
+var APP_VERSION='2.2.2';
 var APP_DATE='2026-11-27';
 var WHATS_NEW=[
+  {v:'2.2.2',d:'2026-11-27',items:['Kamera ekranı sakinleştirildi: çekim sırasında süs animasyonları duruyor, ağır filtreler ve ışık efektleri kaldırıldı','Sonuç ekranında şerit artık sallanmıyor ve ekran geçişleri sadece yumuşakça belirerek yapılıyor','Akıllı kare seçici varsayılan olarak kapalı (deneysel); ayrıca kamera donma kontrolü yanlış alarm vermesin diye sıkılaştırıldı','Hata kaydı artık kasmanın hangi aşamada olduğunu gösteriyor']},
   {v:'2.2.1',d:'2026-11-27',items:['İlk fotoğraftan sonra yaşanan takılma giderildi (akıllı kare seçici hafifletildi, yavaş telefonda kendini kapatıyor)','Şeride dokununca ekranın uzun süre titremesi giderildi (kayıt işi geciktirildi, sallanma bir kez oynuyor)','Sonuç ekranına geri düğmesi eklendi','Ayarlar: Performans modu ve Hata kaydı','Çekim sırasında hata olursa uygulama takılı kalmıyor']},
   {v:'2.2.0',d:'2026-11-27',items:['Çerçeve sayısı 26’dan 64’e çıktı, 10 kategoriye ayrıldı: Temel, Retro, Medya, Dijital, Sanat, Doğa, Etkinlik, Türkiye, Sevimli, Gezi','Kategori şeridi ve 🎲 Rastgele düğmesi','Bir çerçeve çizilirken hata olursa uygulama bozulmadan düz fotoğrafa dönüyor']},
   {v:'2.1.0',d:'2026-11-27',items:['Karşılama turu: ilk açılışta düğmeleri tek tek anlatan kısa tur (Ayarlar > Turu göster ile tekrar)','İlk şeritte sonuç ekranı ipuçları (dokun, kaydır, paylaş)']},
@@ -394,12 +407,13 @@ var WHATS_NEW=[
   {v:'1.0.0',d:'2026-11-23',items:['Photobooth kabini, perdeler, jeton, şerit baskı animasyonu, uzaktan çekim, anı panosu']}
 ];
 /* ---- Tanılama: hata kaydı, kasma ölçümü, performans modu ---- */
-const ERRS=[],PERF={lite:false},jank={n:0,max:0,on:false,last:0,raf:0};
+const ERRS=[],PERF={lite:false},jank={n:0,max:0,on:false,last:0,raf:0,log:[]};let PH='';
+function phase(p){PH=p}
 function logErr(kind,msg,src){try{ERRS.push(new Date().toLocaleTimeString('tr-TR')+' '+kind+': '+String(msg).slice(0,200)+(src?' @'+String(src).slice(-40):''));if(ERRS.length>30)ERRS.shift()}catch(e){}}
 addEventListener('error',e=>logErr('hata',e.message,(e.filename||'')+':'+(e.lineno||'')));
 addEventListener('unhandledrejection',e=>logErr('söz',(e.reason&&e.reason.message)||e.reason));
 function liteOn(){return !!S.lite||PERF.lite}
-function jankStart(){jank.n=0;jank.max=0;jank.on=true;jank.last=performance.now();const f=t=>{if(!jank.on)return;const d=t-jank.last;jank.last=t;if(d>90){jank.n++;if(d>jank.max)jank.max=d}jank.raf=requestAnimationFrame(f)};jank.raf=requestAnimationFrame(f)}
+function jankStart(){jank.n=0;jank.max=0;jank.on=true;jank.last=performance.now();const f=t=>{if(!jank.on)return;const d=t-jank.last;jank.last=t;if(d>90){jank.n++;if(d>jank.max)jank.max=d;if(jank.log.length<40)jank.log.push(PH+' '+Math.round(d)+' ms')}jank.raf=requestAnimationFrame(f)};jank.raf=requestAnimationFrame(f)}
 function jankStop(){jank.on=false;try{cancelAnimationFrame(jank.raf)}catch(e){}return jank}
 const $=s=>document.querySelector(s);
 const v=$('#v'),count=$('#count'),flash=$('#flash');
@@ -533,6 +547,7 @@ function renderResult(){
   applyFmt(L0).toBlob(b=>{photoBlob=b;gifBlob=null;$('#mkgif').hidden=sh.length<2;$('#viewrow').hidden=true;showView('photo');setSrc($('#out'),b);shine()},'image/jpeg',.92);
 }
 async function printStrip(b){
+  phase('baski');
   const M=$('#machine'),pw=$('#pw'),pi=$('#pi'),im=$('#pimg');
   setSrc(im,b);try{await im.decode()}catch(e){}
   pw.style.transition='none';pw.style.transform='none';
@@ -551,18 +566,18 @@ async function run(){
   if(busy)return;busy=true;$('#go').disabled=true;try{ctx().resume()}catch(e){}
   const M=$('#machine'),N=TPL[tpl].n,adv=tpl!=='duo',sur=!!S.surprise&&adv,mains=[],tasks=[];setDots(N);buildFilm();teleActive=false;setFmt('orj');lastClips=[];lastMeta=null;
   try{
-    jankStart();await ensureCam();if(adv)ringStart();
-    M.classList.add('open','shooting');await wait(1500);
+    phase('hazirlik');document.body.classList.add('shoot');jankStart();await ensureCam();if(adv)ringStart();
+    phase('perde');M.classList.add('open','shooting');await wait(1500);
     for(let i=0;i<N;i++){
-      dots.forEach((d,j)=>d.classList.toggle('on',j<i));
+      dots.forEach((d,j)=>d.classList.toggle('on',j<i));phase('sayac'+(i+1));
       if(sur)await wait(1500+Math.random()*3500);
       else for(let n=i?2:3;n>0;n--){count.textContent=n;pop();beep(660);setLamp(n);if(n===1)$('#af').classList.add('on');await wait(1000)}
-      count.textContent='';setLamp(0);$('#af').classList.remove('on');clickSound();flash.classList.add('on');bulbs(true);v.classList.add('burn');$('.window').classList.add('glow');
-      let c=grab();if(mains.length&&same(sigOf(c),sigOf(mains[mains.length-1]))){await startCam(true);await wait(800);c=grab();toast('Kamera yeniden başlatıldı')}
+      phase('flas'+(i+1));count.textContent='';setLamp(0);$('#af').classList.remove('on');clickSound();flash.classList.add('on');bulbs(true);
+      let c=grab();if(mains.length&&same(sigOf(c),sigOf(mains[mains.length-1]))){await wait(160);const c2=grab();if(same(sigOf(c2),sigOf(c))){await startCam(true);await wait(800);c=grab();toast('Kamera yeniden başlatıldı')}else c=c2}
       mains.push(c);const pre=adv?ringS.slice(-8):null,preF=adv?ringF.slice():[];
       tasks.push(adv?finishShot(c,pre,preF):Promise.resolve({best:c,clip:null}));
-      await wait(110);flash.classList.remove('on');bulbs(false);v.classList.remove('burn');$('.window').classList.remove('glow');
-      try{await dropShot(styled(c),i)}catch(e){logErr('düşme',e&&e.message);document.querySelectorAll('canvas.drop').forEach(n=>n.remove())}
+      await wait(110);flash.classList.remove('on');bulbs(false);
+      phase('dusme'+(i+1));try{await dropShot(styled(c),i)}catch(e){logErr('düşme',e&&e.message);document.querySelectorAll('canvas.drop').forEach(n=>n.remove())}
     }
     ringStop();{const j=jankStop();if(j.n>=8&&!liteOn()){S.lite=1;saveS();applyS();syncSettings();logErr('kasma','n='+j.n+' en uzun '+Math.round(j.max)+' ms: performans modu açıldı');toast('Telefon zorlandı: performans modu açıldı (Ayarlar’dan kapatabilirsin)')}}dots.forEach(d=>d.classList.add('on'));M.classList.remove('open','shooting');
     const res=await Promise.all(tasks),raw=res.map(r=>r.best);
@@ -573,14 +588,14 @@ async function run(){
     blob=photoBlob=b;gifBlob=null;pending=true;
     await printStrip(b);
   }catch(e){logErr('çekim',e&&e.message);toast('Bir sorun oldu, tekrar dene')}
-  finally{jankStop();document.querySelectorAll('canvas.drop').forEach(n=>n.remove());ringStop();busy=false;$('#go').disabled=false;M.classList.remove('open','shooting','motor');dots.forEach(d=>d.classList.remove('on'))}
+  finally{document.body.classList.remove('shoot');jankStop();document.querySelectorAll('canvas.drop').forEach(n=>n.remove());ringStop();busy=false;$('#go').disabled=false;M.classList.remove('open','shooting','motor');dots.forEach(d=>d.classList.remove('on'))}
 }
 function takeStrip(){
   const pw=$('#pw');if(!pending||!pw.classList.contains('ready'))return;
   saveCurrent();pw.classList.remove('ready');$('#paper').style.overflow='visible';
   pw.style.transition='transform .5s cubic-bezier(.3,1.2,.5,1)';pw.style.transform='translateY('+(rest-70)+'px) scale(1.25)';
   setTimeout(()=>{$('#mkgif').hidden=lastShots.length<2;$('#viewrow').hidden=true;$('#rfilters').hidden=false;showView('photo');
-    setSrc($('#out'),photoBlob);$('#cam').hidden=true;$('#res').hidden=false;buildFilm();shine();setTimeout(resTip,900)},480);
+    setSrc($('#out'),photoBlob);$('#cam').hidden=true;$('#res').hidden=false;buildFilm();phase('sonuc');jankStart();setTimeout(()=>{const j=jankStop();logErr('sonuç ekranı','kasma '+j.n+' kare, en uzun '+Math.round(j.max)+' ms')},6000);setTimeout(resTip,1500)},480);
 }
 $('#pw').onclick=$('#tray').onclick=takeStrip;
 
@@ -919,20 +934,21 @@ $('#pindel').onclick=async()=>{if(curPin){try{await dbDel(curPin.id)}catch(e){}}
 $('#pinshare').onclick=()=>{if(curPin){blob=curPin.blob;$('#share').onclick()}};
 renderCats('sheet');renderGrid('sheet');renderCats('tray');renderGrid('tray');
 /* ---- Ayarlar, bekleme, mevsim, atmosfer, jeton, tepsi, kamera onarımı ---- */
-const S0={attract:1,atm:1,hum:0,season:1,coin:1,shine:1,smart:1,surprise:0,tele:0,tod:1,camIntro:0,persisted:0,tour:0,tipRes:0,lite:0};
+const S0={attract:1,atm:1,hum:0,season:1,coin:1,shine:1,smart:0,surprise:0,tele:0,tod:1,camIntro:0,persisted:0,tour:0,tipRes:0,lite:0};
 let S=Object.assign({},S0);try{S=Object.assign({},S0,JSON.parse(localStorage.getItem('pbset')||'{}'))}catch(e){}
+if(S.sv!==2){S.smart=0;S.sv=2}   /* akıllı kare seçici artık varsayılan kapalı (deneysel) */
 S.attract=1;S.atm=1;S.shine=1;S.hum=0;
 let activeCall=null,idleT=null,humN=null,coining=false;
 function sigOf(cv){const t=document.createElement('canvas');t.width=24;t.height=18;const x=t.getContext('2d');x.drawImage(cv,0,0,24,18);return x.getImageData(0,0,24,18).data}
 function same(a,b){if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true}
 function swapTrack(s){try{if(activeCall&&activeCall.peerConnection){const sn=activeCall.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');if(sn)sn.replaceTrack(s.getVideoTracks()[0])}}catch(e){}}
 function resumeCam(){try{const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-async function camFrozen(){try{const a=sigOf(v);await wait(300);return same(a,sigOf(v))}catch(e){return false}}
+async function camFrozen(){try{let a=sigOf(v);for(let k=0;k<3;k++){await wait(220);const b=sigOf(v);if(!same(a,b))return false;a=b}return true}catch(e){return false}}
 async function ensureCam(){
   try{const tr=v.srcObject&&v.srcObject.getVideoTracks()[0];
-    if(!tr||tr.readyState!=='live'||tr.muted){await startCam();await wait(500)}
+    if(!tr||tr.readyState!=='live'){await startCam();await wait(500)}
     if(v.paused)await v.play().catch(()=>{});
-    if(await camFrozen()){await startCam(true);await wait(600);toast('Kamera yeniden başlatıldı')}
+    if(tpl==='duo'&&await camFrozen()){await startCam(true);await wait(600);toast('Kamera yeniden başlatıldı')}
   }catch(e){}
 }
 addEventListener('visibilitychange',()=>{if(document.hidden)return;resumeCam();const t=v.srcObject&&v.srcObject.getVideoTracks()[0];if(t&&t.readyState==='ended')startCam()});
@@ -954,9 +970,9 @@ function saveS(){try{localStorage.setItem('pbset',JSON.stringify(S))}catch(e){}}
 const SETIN={};
 function syncSettings(){Object.keys(SETIN).forEach(k=>{SETIN[k].checked=!!S[k]})}
 function applyS(){saveS();document.body.classList.toggle('no-atm',!S.atm);document.body.classList.toggle('lite',liteOn());tod();$('#plaque').textContent=S.surprise?'SÜRPRİZ MOD':'4 POZ · 1 ŞERİT';arm();season();hum()}
-[['season','Mevsimlik efektler'],['tod','Saate göre kabin'],['coin','Jetonla başlat'],['smart','Akıllı kare seçici'],['surprise','Sürpriz mod (sayaçsız çekim)'],['tele','Aynı kadraja ışınlama (deneysel, odayı kuran açar)'],['lite','Performans modu (animasyonları azalt)']].forEach(a=>{
+[['season','Mevsimlik efektler'],['tod','Saate göre kabin'],['coin','Jetonla başlat'],['smart','Akıllı kare seçici (deneysel)'],['surprise','Sürpriz mod (sayaçsız çekim)'],['tele','Aynı kadraja ışınlama (deneysel, odayı kuran açar)'],['lite','Performans modu (animasyonları azalt)']].forEach(a=>{
   const lb=document.createElement('label');lb.className='sw2';lb.innerHTML='<span>'+a[1]+'</span><input type="checkbox"'+(S[a[0]]?' checked':'')+'><i></i>';
-  const inp=lb.querySelector('input');SETIN[a[0]]=inp;inp.onchange=e=>{S[a[0]]=e.target.checked?1:0;applyS()};$('#setl').append(lb)});
+  const inp=lb.querySelector('input');SETIN[a[0]]=inp;inp.onchange=e=>{S[a[0]]=e.target.checked?1:0;applyS();if(a[0]==='smart'&&S.smart){smartOff=false;faceLM()}};$('#setl').append(lb)});
 (function(){const d=$('#dust');for(let i=0;i<12;i++){const x=document.createElement('i');x.style.cssText='left:'+(10+Math.random()*80)+'%;top:'+(15+Math.random()*70)+'%;--dx:'+(Math.random()*30-15)+'px;animation-delay:-'+Math.random()*8+'s;animation-duration:'+(5+Math.random()*5)+'s';d.append(x)}})();
 applyS();
 function shine(){if(!S.shine)return;const e=document.querySelector('.hung .shine');if(!e)return;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
@@ -1027,11 +1043,12 @@ hg.addEventListener('click',startLiveResult);
 async function saveCurrent(){
   const blobNow=photoBlob,clipsNow=lastClips,meta=lastMeta,look={f:filter,s:stk,d:stamp};
   if(!blobNow)return;
-  await wait(1800);   /* ağır kayıt işi, ekran geçişi bittikten sonra */
+  await wait(4500);   /* ağır kayıt işi, sonuç ekranı sakinleştikten sonra */
+  const idle=()=>new Promise(r=>(typeof requestIdleCallback!=='undefined')?requestIdleCallback(()=>r(),{timeout:600}):setTimeout(r,40));
   try{const rec={id:Date.now(),blob:blobNow};
     if(clipsNow&&clipsNow.length&&clipsNow[0]&&meta){rec.meta=Object.assign({},meta,{dt:200});rec.look=look;rec.clips=[];
       for(const fr of clipsNow){const pick=fr.filter((_,i)=>i%2===0),out=[];
-        for(const c of pick){out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.7)));await wait(0)}rec.clips.push(out)}}
+        for(const c of pick){out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.7)));await idle()}rec.clips.push(out)}}
     await dbPut(rec);await trimBoard(40);
     if(navigator.storage&&navigator.storage.persist&&!S.persisted){S.persisted=1;saveS();navigator.storage.persist().catch(()=>{})}
   }catch(e){logErr('kayıt',e&&e.message)}}
@@ -1140,9 +1157,9 @@ async function storInfo(){try{const items=await dbAll();let by=0;items.forEach(i
   $('#storinfo').textContent=items.length+' şerit · '+(by/1048576).toFixed(1)+' MB (en fazla 40 şerit saklanır)'}catch(e){$('#storinfo').textContent='Okunamadı'}}
 $('#storclear').onclick=async()=>{if(!confirm('Anı panosundaki tüm şeritler silinsin mi? Bu geri alınamaz.'))return;try{await dbClear()}catch(e){}storInfo();toast('Pano temizlendi')};
 $('#cehelp').onclick=()=>{$('#cesteps').hidden=!$('#cesteps').hidden};
-$('#errBtn').onclick=()=>{$('#errtext').textContent=['Sürüm '+APPV,'Cihaz: '+String(navigator.userAgent||'').slice(0,90),'Son çekimde kasma: '+jank.n+' kare, en uzun '+Math.round(jank.max)+' ms','Performans modu: '+(liteOn()?'açık':'kapalı')+' | Akıllı seçici: '+(smartOff?'kapandı':S.smart?'açık':'kapalı'),'---'].concat(ERRS.length?ERRS:['Kayıtlı hata yok']).join('\n');$('#errlog').hidden=false};
+$('#errBtn').onclick=()=>{$('#errtext').textContent=['Sürüm '+APPV,'Cihaz: '+String(navigator.userAgent||'').slice(0,90),'Son çekimde kasma: '+jank.n+' kare, en uzun '+Math.round(jank.max)+' ms','Performans modu: '+(liteOn()?'açık':'kapalı')+' | Akıllı seçici: '+(smartOff?'kapandı':S.smart?'açık':'kapalı'),'---'].concat(jank.log.length?['Kasma anları (aşama süre):'].concat(jank.log):[]).concat(['---']).concat(ERRS.length?ERRS:['Kayıtlı hata yok']).join('\n');$('#errlog').hidden=false};
 $('#errcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#errtext').textContent);toast('Kopyalandı')}catch(e){toast('Kopyalanamadı')}};
-$('#errclear').onclick=()=>{ERRS.length=0;$('#errBtn').onclick()};$('#errclose').onclick=()=>{$('#errlog').hidden=true};
+$('#errclear').onclick=()=>{ERRS.length=0;jank.log.length=0;$('#errBtn').onclick()};$('#errclose').onclick=()=>{$('#errlog').hidden=true};
 if(typeof MutationObserver!=='undefined'){new MutationObserver(()=>document.body.classList.toggle('res',!$('#res').hidden)).observe($('#res'),{attributes:true,attributeFilter:['hidden']})}
 /* ---- Karşılama turu ve ilk sonuç ipuçları ---- */
 const TOUR=[
